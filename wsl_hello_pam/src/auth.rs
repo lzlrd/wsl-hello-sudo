@@ -212,6 +212,8 @@ fn authenticate_via_hello(pamh: *mut pam_handle_t) -> Result<i32, HelloAuthentic
             .read(true)
             .create_new(true)
             .open(challenge_tmpfile_path)?;
+        // The open descriptor is enough, so no error path below can leave the file behind
+        fs::remove_file(challenge_tmpfile_path)?;
         challenge_tmpfile.write_all(challenge.as_bytes())?;
         challenge_tmpfile.seek(SeekFrom::Start(0))?;
 
@@ -231,7 +233,6 @@ fn authenticate_via_hello(pamh: *mut pam_handle_t) -> Result<i32, HelloAuthentic
             .wait_with_output()
             .map_err(HelloAuthenticationError::AuthenticatorConnectionError)?;
     }
-    fs::remove_file(challenge_tmpfile_path)?;
 
     match auth_res.status.code() {
         Some(0) => { /* Success */ }
@@ -245,7 +246,8 @@ fn authenticate_via_hello(pamh: *mut pam_handle_t) -> Result<i32, HelloAuthentic
     }
     let signature = auth_res.stdout;
 
-    let mut verifier = Verifier::new(MessageDigest::sha256(), &hello_public_key).unwrap();
+    let mut verifier = Verifier::new(MessageDigest::sha256(), &hello_public_key)
+        .map_err(HelloAuthenticationError::OpenSslError)?;
     verifier
         .update(challenge.as_bytes())
         .map_err(HelloAuthenticationError::OpenSslError)?;
