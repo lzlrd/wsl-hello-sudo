@@ -42,7 +42,7 @@ fn main() {
     };
     let key_name = key_name.trim();
 
-    let result = || -> Result<(), FailureReason> {
+    let mut result = || -> Result<(), FailureReason> {
         match mode.as_str() {
             AUTHENTICATOR => {
                 let data = {
@@ -58,6 +58,10 @@ fn main() {
             }
             CREATOR => {
                 let pem_key = creator::create_public_key(key_name)?;
+                if args.next().as_deref() == Some("--stdout") {
+                    print!("{}", pem_key);
+                    return Ok(());
+                }
                 let file_name = format!("./{}.pem", key_name);
                 println!("file name: {}", file_name);
                 std::fs::write(&file_name, pem_key).unwrap();
@@ -106,5 +110,6 @@ fn display_help() {
     println!();
 
     println!("    creator: Creates a KeyCredential with Windows Hello, and saves it to a file named 'key_name.pem'.");
-    println!("        If key_name is not given, the prompt to ask the name will be shown.")
+    println!("        If key_name is not given, the prompt to ask the name will be shown.");
+    println!("        With --stdout after key_name, the public key is printed instead of saved.")
 }
