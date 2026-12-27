@@ -246,7 +246,8 @@ fn authenticate_via_hello(pamh: *mut pam_handle_t) -> Result<i32, HelloAuthentic
     }
     let signature = auth_res.stdout;
 
-    let mut verifier = Verifier::new(MessageDigest::sha256(), &hello_public_key).unwrap();
+    let mut verifier = Verifier::new(MessageDigest::sha256(), &hello_public_key)
+        .map_err(HelloAuthenticationError::OpenSslError)?;
     verifier
         .update(challenge.as_bytes())
         .map_err(HelloAuthenticationError::OpenSslError)?;
